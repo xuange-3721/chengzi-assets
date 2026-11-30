@@ -28,6 +28,12 @@ on:
 permissions:
   contents: write
 
+# 手机「一键生成」= 上传 manifest（push 触发）+ 手动 dispatch，两次会同时到达。
+# 排队执行避免两次并发 git push 冲突；后到的手动 run 用用户选的音色覆盖前者。
+concurrency:
+  group: auto-voice
+  cancel-in-progress: false
+
 jobs:
   voice:
     runs-on: ubuntu-latest
