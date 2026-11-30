@@ -1,0 +1,60 @@
+name: auto-voice
+
+on:
+  push:
+    branches: [main]
+    paths: ['assets/manifest.json']
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: '英文音色'
+        required: false
+        default: 'en-US-JennyNeural'
+        type: choice
+        options:
+          - en-US-JennyNeural
+          - en-US-GuyNeural
+      rate:
+        description: '语速（edge-tts rate）'
+        required: false
+        default: '-5%'
+        type: string
+      force:
+        description: '强制重生成全部 mp3（换音色时必须开）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install edge-tts
+        run: pip install edge-tts
+      - name: Generate voice mp3
+        env:
+          VOICE: ${{ github.event.inputs.voice || 'en-US-JennyNeural' }}
+          RATE: ${{ github.event.inputs.rate || '-5%' }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+        run: python .github/scripts/gen_voice.py
+      - name: Commit generated voice
+        env:
+          VOICE: ${{ github.event.inputs.voice || 'en-US-JennyNeural' }}
+          RATE: ${{ github.event.inputs.rate || '-5%' }}
+        run: |
+          git config user.name "chengzi-bot"
+          git config user.email "chengzi-bot@users.noreply.github.com"
+          git add assets/voice/
+          if git diff --cached --quiet; then
+            echo "No voice changes to commit"
+          else
+            git commit -m "auto voice: $(date -u +%Y-%m-%dT%H:%M:%SZ) voice=$VOICE rate=$RATE"
+            git push
+          fi
